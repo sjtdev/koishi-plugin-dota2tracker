@@ -258,6 +258,18 @@ export class DatabaseService extends Service {
     return player;
   }
 
+  /** 根据频道内指定用户的 userId 查找已绑定的玩家 */
+  async getSubscribedPlayerByUserId(session: Session, userId: string): Promise<dt_subscribed_players | undefined> {
+    const player: dt_subscribed_players = (
+      await this.ctx.database.get("dt_subscribed_players", {
+        channelId: session.event.channel.id,
+        platform: session.event.platform,
+        userId,
+      })
+    )?.[0];
+    return player;
+  }
+
   getChannelInfo({ platform, channelId }: dt_subscribed_channels | dt_subscribed_players) {
     return `${platform}:${channelId}`;
   }

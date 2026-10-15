@@ -110,15 +110,30 @@ export class PlayerService extends Service {
     return result;
   }
 
-  async resolveSteamId(session: Session, input: string): Promise<{ success: true; steamId: string } | { success: false; reason: "NOT_BINDED" | "NICKNAME_NOT_FOUND" | "INVALID_INPUT" }> {
+  async resolveSteamId(session: Session, input?: string): Promise<{ success: true; steamId: string } | { success: false; reason: "NOT_BINDED" | "NICKNAME_NOT_FOUND" | "INVALID_INPUT" }> {
     // 1. 如果有输入
     if (input) {
-      // a. 优先判断是否是纯数字 ID
-      if (/^\d{1,11}$/.test(input)) {
-        return { success: true, steamId: input };
+      const trimmedInput = input.trim();
+
+      // a. 优先判断是否是通过 @ 指定的用户（匹配 Satori <at id="..."/> 标签）
+      const atMatch = trimmedInput.match(/<at\s+id="([^"]+)"/);
+      if (atMatch) {
+        const targetUserId = atMatch[1];
+        const targetPlayer = await this.ctx.dota2tracker.database.getSubscribedPlayerByUserId(session, targetUserId);
+        if (targetPlayer) {
+          return { success: true, steamId: String(targetPlayer.steamId) };
+        }
+        // 被 @ 的用户未在本群绑定
+        return { success: false, reason: "INVALID_INPUT" };
       }
-      // b. 如果不是纯数字，则按昵称在数据库中查找
-      const targetPlayer = await this.ctx.dota2tracker.database.getSubscribedPlayerByNickNameOrSession(session, input);
+
+      // b. 优先判断是否是纯数字 ID (SteamId)
+      if (/^\d{1,11}$/.test(trimmedInput)) {
+        return { success: true, steamId: trimmedInput };
+      }
+
+      // c. 如果不是纯数字，则按昵称在数据库中查找
+      const targetPlayer = await this.ctx.dota2tracker.database.getSubscribedPlayerByNickNameOrSession(session, trimmedInput);
       if (targetPlayer) {
         return { success: true, steamId: String(targetPlayer.steamId) };
       }
