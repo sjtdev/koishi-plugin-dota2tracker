@@ -7,7 +7,7 @@ export function registerQueryPlayerCommand(ctx: Context) {
   const name = "query-player";
   const logger = ctx.logger("command/" + name);
   ctx
-    .command("dota2tracker.query-player <input_data>")
+    .command("dota2tracker.query-player [input_data]")
     .option("hero", "-o <value:string>")
     .alias("查询玩家")
     .action(async ({ session, options }, input_data) => {

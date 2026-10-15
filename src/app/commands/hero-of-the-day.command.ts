@@ -10,7 +10,7 @@ export function registerHeroOfTheDayCommand(ctx: Context) {
   const name = "hero-of-the-day";
   const logger = ctx.logger("command/" + name);
   ctx
-    .command(`dota2tracker.${name} <input_data>`)
+    .command(`dota2tracker.${name} [input_data]`)
     .alias("今日英雄")
     .option("days", "-d <value:number>")
     .action(async ({ session, options }, input_data) => {
