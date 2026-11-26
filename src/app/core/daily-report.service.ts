@@ -2,9 +2,143 @@ import { Context, Service } from "koishi";
 import { MatchInfoEx } from "../data/types";
 import { DateTime } from "luxon";
 import { MatchExtensionData, dt_match_extension_biz, dt_subscribed_players } from "../data/database";
-import { DailyReportViewModel, PlayerRowModel, SpotlightCardModel } from "../presentation/view-models";
+import { DailyReportViewModel, PlayerRowModel, SpotlightCardModel, SpotlightCardType } from "../presentation/view-models";
 import { ImageType, ImageFormat } from "../common/types";
 import * as graphql from "../../@types/graphql-generated";
+
+type ActiveSpotlightType = Exclude<SpotlightCardType, "DEFAULT">;
+
+interface SpotlightCandidate {
+  matchId: number;
+  primary: number;
+  secondary: number;
+}
+
+interface SpotlightRuleConfig {
+  type: ActiveSpotlightType;
+  mode: "max" | "min";
+  titleKey: string;
+  themeColor: SpotlightCardModel["themeColor"];
+  scoreLabelKey: string;
+  formatScoreValue: (ctx: {
+    self: graphql.PlayersMatchesForDailyQuery["players"][number]["matches"][number]["players"][number];
+    match: graphql.PlayersMatchesForDailyQuery["players"][number]["matches"][number];
+    mvpScore: number;
+    utilityScore: number;
+    damageReceived: number;
+    killContribution: number;
+  }) => string;
+}
+
+// 统一维护各高光卡片的展示顺序、排序方向与评分文案
+const SPOTLIGHT_RULES: SpotlightRuleConfig[] = [
+  {
+    type: "MVP",
+    mode: "max",
+    titleKey: "dota2tracker.template.report.daily.spotlight.mvp_title",
+    themeColor: "gold",
+    scoreLabelKey: "dota2tracker.template.report.daily.spotlight.score_label",
+    formatScoreValue: ({ mvpScore }) => (mvpScore ? mvpScore.toFixed(1) : "-"),
+  },
+  {
+    type: "LVP",
+    mode: "min",
+    titleKey: "dota2tracker.template.report.daily.spotlight.lvp_title",
+    themeColor: "red",
+    scoreLabelKey: "dota2tracker.template.report.daily.spotlight.score_label",
+    formatScoreValue: ({ mvpScore }) => (mvpScore ? mvpScore.toFixed(1) : "-"),
+  },
+  {
+    type: "RICH",
+    mode: "max",
+    titleKey: "dota2tracker.template.report.daily.spotlight.rich_title",
+    themeColor: "amber",
+    scoreLabelKey: "dota2tracker.template.report.daily.spotlight.rich_score_label",
+    formatScoreValue: ({ self }) => (self.networth != null ? self.networth.toLocaleString() : "-"),
+  },
+  {
+    type: "NUKER",
+    mode: "max",
+    titleKey: "dota2tracker.template.report.daily.spotlight.nuker_title",
+    themeColor: "magenta",
+    scoreLabelKey: "dota2tracker.template.report.daily.spotlight.nuker_score_label",
+    formatScoreValue: ({ self }) => (self.heroDamage != null ? self.heroDamage.toLocaleString() : "-"),
+  },
+  {
+    type: "BREAKER",
+    mode: "max",
+    titleKey: "dota2tracker.template.report.daily.spotlight.breaker_title",
+    themeColor: "crimson",
+    scoreLabelKey: "dota2tracker.template.report.daily.spotlight.breaker_score_label",
+    formatScoreValue: ({ self }) => (self.kills != null ? self.kills.toLocaleString() : "-"),
+  },
+  {
+    type: "GHOST",
+    mode: "max",
+    titleKey: "dota2tracker.template.report.daily.spotlight.ghost_title",
+    themeColor: "violet",
+    scoreLabelKey: "dota2tracker.template.report.daily.spotlight.ghost_score_label",
+    formatScoreValue: ({ self }) => (self.deaths != null ? self.deaths.toLocaleString() : "-"),
+  },
+  {
+    type: "UTILITY",
+    mode: "max",
+    titleKey: "dota2tracker.template.report.daily.spotlight.utility_title",
+    themeColor: "cyan",
+    scoreLabelKey: "dota2tracker.template.report.daily.spotlight.utility_score_label",
+    formatScoreValue: ({ utilityScore }) => (utilityScore ? utilityScore.toLocaleString() : "-"),
+  },
+  {
+    type: "DEMOLISHER",
+    mode: "max",
+    titleKey: "dota2tracker.template.report.daily.spotlight.demolisher_title",
+    themeColor: "orange",
+    scoreLabelKey: "dota2tracker.template.report.daily.spotlight.demolisher_score_label",
+    formatScoreValue: ({ self }) => (self.towerDamage != null ? self.towerDamage.toLocaleString() : "-"),
+  },
+  {
+    type: "HEALER",
+    mode: "max",
+    titleKey: "dota2tracker.template.report.daily.spotlight.healer_title",
+    themeColor: "green",
+    scoreLabelKey: "dota2tracker.template.report.daily.spotlight.healer_score_label",
+    formatScoreValue: ({ self }) => ((self as any).heroHealing != null ? ((self as any).heroHealing as number).toLocaleString() : "-"),
+  },
+  {
+    type: "TANK",
+    mode: "max",
+    titleKey: "dota2tracker.template.report.daily.spotlight.tank_title",
+    themeColor: "steel",
+    scoreLabelKey: "dota2tracker.template.report.daily.spotlight.tank_score_label",
+    formatScoreValue: ({ damageReceived }) => (damageReceived ? damageReceived.toLocaleString() : "-"),
+  },
+  {
+    type: "IDLE",
+    mode: "min",
+    titleKey: "dota2tracker.template.report.daily.spotlight.idle_title",
+    themeColor: "slate",
+    scoreLabelKey: "dota2tracker.template.report.daily.spotlight.idle_score_label",
+    formatScoreValue: ({ killContribution }) => `${(killContribution * 100).toFixed(1)}%`,
+  },
+];
+
+// 判定候选表现是否优于当前最优记录
+function isBetterSpotlightCandidate(
+  next: SpotlightCandidate & { avgKda?: number },
+  current: (SpotlightCandidate & { avgKda?: number }) | null | undefined,
+  mode: "max" | "min",
+): boolean {
+  if (!current) return true;
+  if (next.primary !== current.primary) {
+    return mode === "max" ? next.primary > current.primary : next.primary < current.primary;
+  }
+  if (next.secondary !== current.secondary) {
+    return mode === "max" ? next.secondary > current.secondary : next.secondary < current.secondary;
+  }
+  const nextAvgKda = next.avgKda ?? 0;
+  const currentAvgKda = current.avgKda ?? 0;
+  return mode === "max" ? nextAvgKda > currentAvgKda : nextAvgKda < currentAvgKda;
+}
 
 export class DailyReportService extends Service {
   constructor(ctx: Context) {
@@ -81,16 +215,7 @@ export class DailyReportService extends Service {
       const playerStats: {
         steamId: number;
         avgKda: number;
-        maxMvpScore: number;
-        bestMatchId: number;
-        minLvpRatio: number;
-        worstMatchId: number;
-        maxUtilityScore: number;
-        bestUtilityMatchId: number;
-        maxHealing: number;
-        bestHealingMatchId: number;
-        maxTowerDamage: number;
-        bestTowerDamageMatchId: number;
+        spotlights: Partial<Record<ActiveSpotlightType, SpotlightCandidate>>;
       }[] = [];
       const impactData: any[] = [];
 
@@ -112,55 +237,37 @@ export class DailyReportService extends Service {
       this.calculateImpactPercentages(impactData);
 
 
-      // Spotlight Cards: 遍历各项判定规则，只要通过判定则添加到 cards 数组中
+      // Spotlight Cards: 按规则顺序遍历各项判定，通过门槛的均加入展示列表
       const cards: SpotlightCardModel[] = [];
-
-      // 1. MVP: 最高单场 MVP 分（bestMatchId 对应场次），KDA 做 tie-breaker
-      playerStats.sort((a, b) => b.maxMvpScore - a.maxMvpScore || b.avgKda - a.avgKda);
-      const mvpStat = playerStats[0];
-      const mvpPlayerData = squadPlayerData.find((p) => p.steamAccount.id === mvpStat.steamId)!;
-      const mvpCard = this.buildSpotlightCard(mvpPlayerData, "MVP", mvpStat.bestMatchId, extensions, dotaconstants, t, getHeroName, getImageUrl);
-      cards.push(mvpCard);
-
-      // 2. LVP (头号战犯：败局且单场 mvpScore < 10人均分 * 25%，取对当场均分占比最低者)
+      let mvpCard: SpotlightCardModel | null = null;
       let lvpSpotlight: SpotlightCardModel | null = null;
-      const lvpCandidates = playerStats.filter((s) => s.worstMatchId > 0);
-      if (lvpCandidates.length > 0) {
-        const lvpStat = lvpCandidates.reduce((worst, curr) => {
-          // 对当场均分占比更低者为更差的 LVP；占比相同时 avgKda 更低者更差
-          return curr.minLvpRatio < worst.minLvpRatio || (curr.minLvpRatio === worst.minLvpRatio && curr.avgKda < worst.avgKda) ? curr : worst;
-        });
 
-        const lvpPlayerData = squadPlayerData.find((p) => p.steamAccount.id === lvpStat.steamId)!;
-        lvpSpotlight = this.buildSpotlightCard(lvpPlayerData, "LVP", lvpStat.worstMatchId, extensions, dotaconstants, t, getHeroName, getImageUrl);
-        cards.push(lvpSpotlight);
+      for (const rule of SPOTLIGHT_RULES) {
+        let bestEntry: { steamId: number; candidate: SpotlightCandidate & { avgKda: number } } | null = null;
+
+        for (const stat of playerStats) {
+          const candidate = stat.spotlights[rule.type];
+          if (!candidate) continue;
+
+          const enrichedCandidate = { ...candidate, avgKda: stat.avgKda };
+          if (!bestEntry || isBetterSpotlightCandidate(enrichedCandidate, bestEntry.candidate, rule.mode)) {
+            bestEntry = { steamId: stat.steamId, candidate: enrichedCandidate };
+          }
+        }
+
+        if (!bestEntry) continue;
+
+        const targetPlayerData = squadPlayerData.find((p) => p.steamAccount.id === bestEntry.steamId)!;
+        const card = this.buildSpotlightCard(targetPlayerData, rule.type, bestEntry.candidate.matchId, extensions, dotaconstants, t, getHeroName, getImageUrl);
+        cards.push(card);
+
+        if (rule.type === "MVP") mvpCard = card;
+        if (rule.type === "LVP") lvpSpotlight = card;
       }
 
-      // 3. UTILITY (无私奉献：单场 utilityScore > 1200)
-      const utilityCandidates = playerStats.filter((s) => s.bestUtilityMatchId > 0);
-      if (utilityCandidates.length > 0) {
-        utilityCandidates.sort((a, b) => b.maxUtilityScore - a.maxUtilityScore || b.avgKda - a.avgKda);
-        const utilityStat = utilityCandidates[0];
-        const utilityPlayerData = squadPlayerData.find((p) => p.steamAccount.id === utilityStat.steamId)!;
-        cards.push(this.buildSpotlightCard(utilityPlayerData, "UTILITY", utilityStat.bestUtilityMatchId, extensions, dotaconstants, t, getHeroName, getImageUrl));
-      }
-
-      // 4. HEALER (救死扶伤：单场 heroHealing > 10000)
-      const healerCandidates = playerStats.filter((s) => s.bestHealingMatchId > 0);
-      if (healerCandidates.length > 0) {
-        healerCandidates.sort((a, b) => b.maxHealing - a.maxHealing || b.avgKda - a.avgKda);
-        const healerStat = healerCandidates[0];
-        const healerPlayerData = squadPlayerData.find((p) => p.steamAccount.id === healerStat.steamId)!;
-        cards.push(this.buildSpotlightCard(healerPlayerData, "HEALER", healerStat.bestHealingMatchId, extensions, dotaconstants, t, getHeroName, getImageUrl));
-      }
-
-      // 5. DEMOLISHER (拆迁队长：单场 towerDamage > 10000)
-      const demolisherCandidates = playerStats.filter((s) => s.bestTowerDamageMatchId > 0);
-      if (demolisherCandidates.length > 0) {
-        demolisherCandidates.sort((a, b) => b.maxTowerDamage - a.maxTowerDamage || b.avgKda - a.avgKda);
-        const demolisherStat = demolisherCandidates[0];
-        const demolisherPlayerData = squadPlayerData.find((p) => p.steamAccount.id === demolisherStat.steamId)!;
-        cards.push(this.buildSpotlightCard(demolisherPlayerData, "DEMOLISHER", demolisherStat.bestTowerDamageMatchId, extensions, dotaconstants, t, getHeroName, getImageUrl));
+      // 若当天没有任何高光卡片触发，则展示兜底卡片“平平无奇”
+      if (cards.length === 0) {
+        cards.push(this.buildDefaultSpotlightCard(t));
       }
 
       // Sort Rows by MVP Score (descending), then by KDA Ratio
@@ -190,7 +297,7 @@ export class DailyReportService extends Service {
         },
         spotlights: {
           cards,
-          mvp: mvpCard,
+          mvp: mvpCard ?? undefined,
           secondary: cards.length > 1 ? cards[1] : null,
           lvp: lvpSpotlight,
         },
@@ -286,25 +393,15 @@ export class DailyReportService extends Service {
       pTowerDamage = 0,
       pNetworth = 0;
     let kdaSum = 0,
-      mvpScoreSum = 0,
-      bestScore = -1,
-      worstScore = Infinity,
-      worstScoreRatio = Infinity;
+      mvpScoreSum = 0;
 
-    let bestKda = -1,
-      worstKda = Infinity;
-
-    let bestMatchId = 0,
-      worstMatchId = 0;
-
-    let bestUtilityScore = -1,
-      bestUtilityMatchId = 0;
-
-    let bestHealing = -1,
-      bestHealingMatchId = 0;
-
-    let bestTowerDamage = -1,
-      bestTowerDamageMatchId = 0;
+    const spotlights: Partial<Record<ActiveSpotlightType, SpotlightCandidate>> = {};
+    const recordCandidate = (type: ActiveSpotlightType, mode: "max" | "min", matchId: number, primary: number, secondary: number) => {
+      const next: SpotlightCandidate = { matchId, primary, secondary };
+      if (isBetterSpotlightCandidate(next, spotlights[type], mode)) {
+        spotlights[type] = next;
+      }
+    };
 
     const playedHeroes = new Map<number, { count: number; wins: number }>();
     let processedMatchCount = 0;
@@ -325,52 +422,84 @@ export class DailyReportService extends Service {
       const matchKda = ((self.kills || 0) + (self.assists || 0)) / Math.max(1, self.deaths || 0);
       kdaSum += matchKda;
 
-      // Extract MVP Score and Utility Score
+      // 提取扩展评分与承伤数据
       const extension = extensions.find((e) => Number(e.matchId) === Number(m.id));
       const playerExtension = extension?.data?.players?.find((p) => p.steamAccountId === user.steamId);
       const mvpScore = playerExtension?.mvpScore || 0;
       const utilityScore = playerExtension?.utilityScore || 0;
+      const damageReceived = playerExtension?.damageReceived || 0;
       const heroHealing = (self as any).heroHealing || 0;
       const towerDamage = self.towerDamage || 0;
+      const heroDamage = self.heroDamage || 0;
+      const networth = self.networth || 0;
+      const kills = self.kills || 0;
+      const deaths = self.deaths || 0;
+      const assists = self.assists || 0;
       mvpScoreSum += mvpScore;
 
-      // Update Best/Worst logic to align with MVP/LVP selection criteria (Score > KDA)
-      if (mvpScore > bestScore || (mvpScore === bestScore && matchKda > bestKda)) {
-        bestScore = mvpScore;
-        bestKda = matchKda;
-        bestMatchId = m.id;
-      }
-
-      // LVP 判定：败场且个人得分 < 所在场次 10 名玩家平均得分的 25%，取对当场均分占比最低者
-      const isLostMatch = self.isRadiant !== m.didRadiantWin;
+      const isWonMatch = self.isRadiant === m.didRadiantWin;
+      const isLostMatch = !isWonMatch;
       const matchPlayers = extension?.data?.players || [];
       const avgMatchMvpScore = matchPlayers.length > 0 ? matchPlayers.reduce((sum, p) => sum + (p.mvpScore || 0), 0) / matchPlayers.length : 0;
       const scoreRatio = avgMatchMvpScore > 0 ? mvpScore / avgMatchMvpScore : 1;
-      const isLvpQualified = isLostMatch && scoreRatio < 0.25;
 
-      if (isLvpQualified && (scoreRatio < worstScoreRatio || (scoreRatio === worstScoreRatio && matchKda < worstKda))) {
-        worstScoreRatio = scoreRatio;
-        worstScore = mvpScore;
-        worstKda = matchKda;
-        worstMatchId = m.id;
+      // 1. MVP (全场最佳：胜局且个人得分 > 当场 10 名玩家平均得分 * 1)
+      if (isWonMatch && avgMatchMvpScore > 0 && mvpScore > avgMatchMvpScore) {
+        recordCandidate("MVP", "max", m.id, mvpScore, matchKda);
       }
 
-      // 顺位 2: Best Utility (> 1200)
-      if (utilityScore > 1200 && utilityScore > bestUtilityScore) {
-        bestUtilityScore = utilityScore;
-        bestUtilityMatchId = m.id;
+      // 2. LVP (头号战犯：败局且个人得分 < 当场 10 名玩家平均得分的 25%，取对当场均分占比最低者)
+      if (isLostMatch && avgMatchMvpScore > 0 && scoreRatio < 0.25) {
+        recordCandidate("LVP", "min", m.id, scoreRatio, matchKda);
       }
 
-      // 顺位 3: Best Healing (> 10000)
-      if (heroHealing > 10000 && heroHealing > bestHealing) {
-        bestHealing = heroHealing;
-        bestHealingMatchId = m.id;
+      // 3. RICH (家里有矿：总财产 > 30000)
+      if (networth > 30000) {
+        recordCandidate("RICH", "max", m.id, networth, matchKda);
       }
 
-      // 顺位 4: Best Tower Damage (> 10000)
-      if (towerDamage > 10000 && towerDamage > bestTowerDamage) {
-        bestTowerDamage = towerDamage;
-        bestTowerDamageMatchId = m.id;
+      // 4. NUKER (暴力输出：英雄伤害 > 40000)
+      if (heroDamage > 40000) {
+        recordCandidate("NUKER", "max", m.id, heroDamage, matchKda);
+      }
+
+      // 5. BREAKER (斩敌无数：击杀 >= 14，相同时比较英雄伤害)
+      if (kills >= 14) {
+        recordCandidate("BREAKER", "max", m.id, kills, heroDamage);
+      }
+
+      // 6. GHOST (灰色头像：死亡 >= 13，相同时取总财产更低者)
+      if (deaths >= 13) {
+        recordCandidate("GHOST", "max", m.id, deaths, -networth);
+      }
+
+      // 7. UTILITY (无私奉献：辅助分数 > 1800)
+      if (utilityScore > 1800) {
+        recordCandidate("UTILITY", "max", m.id, utilityScore, matchKda);
+      }
+
+      // 8. DEMOLISHER (拆迁队长：建筑伤害 > 12000)
+      if (towerDamage > 12000) {
+        recordCandidate("DEMOLISHER", "max", m.id, towerDamage, matchKda);
+      }
+
+      // 9. HEALER (救死扶伤：治疗量 > 10000)
+      if (heroHealing > 10000) {
+        recordCandidate("HEALER", "max", m.id, heroHealing, matchKda);
+      }
+
+      // 10. TANK (叹息之墙：承受伤害 > 42000)
+      if (damageReceived > 42000) {
+        recordCandidate("TANK", "max", m.id, damageReceived, matchKda);
+      }
+
+      // 11. IDLE (查无此人：时长超过 15 分钟且参战率 < 35%，相同时取击杀+助攻与伤害最低者)
+      if ((m.durationSeconds || 0) > 900) {
+        const teamKills = m.players.filter((p) => p.isRadiant === self.isRadiant).reduce((sum, p) => sum + (p.kills || 0), 0);
+        const killContribution = teamKills > 0 ? (kills + assists) / teamKills : 0;
+        if (killContribution < 0.35) {
+          recordCandidate("IDLE", "min", m.id, killContribution, (kills + assists) * 1e9 + heroDamage);
+        }
       }
 
       const current = playedHeroes.get(self.heroId) || { count: 0, wins: 0 };
@@ -416,16 +545,7 @@ export class DailyReportService extends Service {
       stats: {
         steamId: user.steamId,
         avgKda: matchCount > 0 ? kdaSum / matchCount : 0,
-        maxMvpScore: bestScore, // Use bestScore as maxMvpScore
-        bestMatchId,
-        minLvpRatio: worstScoreRatio,
-        worstMatchId,
-        maxUtilityScore: bestUtilityScore,
-        bestUtilityMatchId,
-        maxHealing: bestHealing,
-        bestHealingMatchId,
-        maxTowerDamage: bestTowerDamage,
-        bestTowerDamageMatchId,
+        spotlights,
       },
       impact: { heroDamage: pHeroDamage, towerDamage: pTowerDamage, networth: pNetworth, matchCount, row },
     };
@@ -465,7 +585,7 @@ export class DailyReportService extends Service {
 
   public static buildSpotlightCard(
     playerData: graphql.PlayersMatchesForDailyQuery["players"][number],
-    type: "MVP" | "LVP" | "UTILITY" | string,
+    type: ActiveSpotlightType | string,
     matchId: number,
     extensions: dt_match_extension_biz[],
     dotaconstants: any,
@@ -476,41 +596,31 @@ export class DailyReportService extends Service {
     const match = (playerData.matches || []).find((m) => m.id === matchId)!;
     const self = match.players.find((p) => p.steamAccount?.id === playerData.steamAccount.id)!;
 
-    // 从扩展数据中获取 titles, mvpScore, utilityScore
+    // 从扩展数据中获取 titles, mvpScore, utilityScore, damageReceived
     const extension = extensions.find((e) => Number(e.matchId) === Number(matchId));
     const playerExtension = extension?.data?.players?.find((p) => p.steamAccountId === playerData.steamAccount.id);
     const badgeKeys = playerExtension?.titles || [];
     const mvpScore = playerExtension?.mvpScore || 0;
     const utilityScore = playerExtension?.utilityScore || 0;
+    const damageReceived = playerExtension?.damageReceived || 0;
+
+    const teamKills = match.players.filter((p) => p.isRadiant === self.isRadiant).reduce((sum, p) => sum + (p.kills || 0), 0);
+    const killContribution = teamKills > 0 ? ((self.kills || 0) + (self.assists || 0)) / teamKills : 0;
 
     const matchKda = ((self.kills || 0) + (self.assists || 0)) / Math.max(1, self.deaths || 0);
 
-    let title = t("dota2tracker.template.report.daily.spotlight.mvp_title");
-    let themeColor = "gold";
-    let scoreLabel = t("dota2tracker.template.report.daily.spotlight.score_label");
-    let scoreValue = mvpScore ? mvpScore.toFixed(1) : "-";
-
-    if (type === "LVP") {
-      title = t("dota2tracker.template.report.daily.spotlight.lvp_title");
-      themeColor = "red";
-      scoreLabel = t("dota2tracker.template.report.daily.spotlight.score_label");
-      scoreValue = mvpScore ? mvpScore.toFixed(1) : "-";
-    } else if (type === "UTILITY") {
-      title = t("dota2tracker.template.report.daily.spotlight.utility_title");
-      themeColor = "cyan";
-      scoreLabel = t("dota2tracker.template.report.daily.spotlight.utility_score_label");
-      scoreValue = utilityScore ? utilityScore.toLocaleString() : "-";
-    } else if (type === "HEALER") {
-      title = t("dota2tracker.template.report.daily.spotlight.healer_title");
-      themeColor = "green";
-      scoreLabel = t("dota2tracker.template.report.daily.spotlight.healer_score_label");
-      scoreValue = (self as any).heroHealing ? ((self as any).heroHealing as number).toLocaleString() : "-";
-    } else if (type === "DEMOLISHER") {
-      title = t("dota2tracker.template.report.daily.spotlight.demolisher_title");
-      themeColor = "orange";
-      scoreLabel = t("dota2tracker.template.report.daily.spotlight.demolisher_score_label");
-      scoreValue = self.towerDamage ? self.towerDamage.toLocaleString() : "-";
-    }
+    const rule = SPOTLIGHT_RULES.find((r) => r.type === type) || SPOTLIGHT_RULES[0];
+    const title = t(rule.titleKey);
+    const themeColor = rule.themeColor;
+    const scoreLabel = t(rule.scoreLabelKey);
+    const scoreValue = rule.formatScoreValue({
+      self,
+      match,
+      mvpScore,
+      utilityScore,
+      damageReceived,
+      killContribution,
+    });
 
     return {
       type,

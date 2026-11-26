@@ -3,9 +3,15 @@
   const theme = card.themeColor || (
     card.type === 'MVP' ? 'gold' :
     card.type === 'LVP' ? 'red' :
+    card.type === 'RICH' ? 'amber' :
+    card.type === 'NUKER' ? 'magenta' :
+    card.type === 'BREAKER' ? 'crimson' :
+    card.type === 'GHOST' ? 'violet' :
     card.type === 'UTILITY' ? 'cyan' :
     card.type === 'HEALER' ? 'green' :
     card.type === 'DEMOLISHER' ? 'orange' :
+    card.type === 'TANK' ? 'steel' :
+    card.type === 'IDLE' ? 'slate' :
     card.type === 'DEFAULT' ? 'gray' : 'gold'
   );
 
@@ -17,6 +23,22 @@
     borderStyle = 'border-dota-red shadow-[0_0_30px_rgba(255,60,60,0.15)]';
     badgeStyle = 'bg-dota-red text-white shadow-dota-red/20';
     accentTextColor = 'text-dota-red';
+  } else if (theme === 'amber' || card.type === 'RICH') {
+    borderStyle = 'border-[#FFD700] shadow-[0_0_30px_rgba(255,215,0,0.18)]';
+    badgeStyle = 'bg-[#FFD700] text-black shadow-[0_0_15px_rgba(255,215,0,0.3)]';
+    accentTextColor = 'text-[#FFD700]';
+  } else if (theme === 'magenta' || card.type === 'NUKER') {
+    borderStyle = 'border-[#ec4899] shadow-[0_0_30px_rgba(236,72,153,0.18)]';
+    badgeStyle = 'bg-[#ec4899] text-white shadow-[0_0_15px_rgba(236,72,153,0.3)]';
+    accentTextColor = 'text-[#ec4899]';
+  } else if (theme === 'crimson' || card.type === 'BREAKER') {
+    borderStyle = 'border-[#f43f5e] shadow-[0_0_30px_rgba(244,63,94,0.18)]';
+    badgeStyle = 'bg-[#f43f5e] text-white shadow-[0_0_15px_rgba(244,63,94,0.3)]';
+    accentTextColor = 'text-[#f43f5e]';
+  } else if (theme === 'violet' || card.type === 'GHOST') {
+    borderStyle = 'border-[#a78bfa] shadow-[0_0_30px_rgba(167,139,250,0.18)]';
+    badgeStyle = 'bg-[#a78bfa] text-black shadow-[0_0_15px_rgba(167,139,250,0.3)]';
+    accentTextColor = 'text-[#a78bfa]';
   } else if (theme === 'cyan' || card.type === 'UTILITY') {
     borderStyle = 'border-[#00e5ff] shadow-[0_0_30px_rgba(0,229,255,0.18)]';
     badgeStyle = 'bg-[#00e5ff] text-black shadow-[0_0_15px_rgba(0,229,255,0.3)]';
@@ -29,6 +51,14 @@
     borderStyle = 'border-[#f97316] shadow-[0_0_30px_rgba(249,115,22,0.18)]';
     badgeStyle = 'bg-[#f97316] text-black shadow-[0_0_15px_rgba(249,115,22,0.3)]';
     accentTextColor = 'text-[#f97316]';
+  } else if (theme === 'steel' || card.type === 'TANK') {
+    borderStyle = 'border-[#84a1c7] shadow-[0_0_30px_rgba(132,161,199,0.18)]';
+    badgeStyle = 'bg-[#84a1c7] text-black shadow-[0_0_15px_rgba(132,161,199,0.3)]';
+    accentTextColor = 'text-[#84a1c7]';
+  } else if (theme === 'slate' || card.type === 'IDLE') {
+    borderStyle = 'border-[#94a3b8] shadow-[0_0_30px_rgba(148,163,184,0.16)]';
+    badgeStyle = 'bg-[#94a3b8] text-black shadow-[0_0_15px_rgba(148,163,184,0.28)]';
+    accentTextColor = 'text-[#94a3b8]';
   } else if (theme === 'gray' || card.type === 'DEFAULT') {
     borderStyle = 'border-white/10 shadow-none';
     badgeStyle = 'bg-white/10 text-slate-300';
@@ -46,6 +76,18 @@
       <% } else if (card.type === 'LVP' || theme === 'red') { %>
         <!-- 红色战犯/警示 -->
         <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+      <% } else if (card.type === 'RICH' || theme === 'amber') { %>
+        <!-- 金币/家里有矿 -->
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1.41 16.09V20h-2.67v-1.93c-1.71-.36-3.16-1.46-3.27-3.4h1.96c.1 1.05.82 1.87 2.65 1.87 1.96 0 2.4-.98 2.4-1.59 0-.83-.44-1.61-2.67-2.14-2.48-.6-4.18-1.62-4.18-3.67 0-1.72 1.39-2.84 3.11-3.21V4h2.67v1.95c1.86.45 2.79 1.86 2.85 3.39H14.3c-.05-1.11-.64-1.87-2.22-1.87-1.5 0-2.4.68-2.4 1.64 0 .84.65 1.39 2.67 1.91s4.18 1.39 4.18 3.91c-.01 1.83-1.38 2.83-3.12 3.16z"/>
+      <% } else if (card.type === 'NUKER' || theme === 'magenta') { %>
+        <!-- 烈焰/暴力输出 -->
+        <path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/>
+      <% } else if (card.type === 'BREAKER' || theme === 'crimson') { %>
+        <!-- 闪电/斩敌无数 -->
+        <path d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/>
+      <% } else if (card.type === 'GHOST' || theme === 'violet') { %>
+        <!-- 幽灵/灰色头像 -->
+        <path d="M12 2C7.58 2 4 5.58 4 10v10.5c0 .45.54.67.85.35l2.15-2.15 2.15 2.15c.2.2.51.2.71 0L12 18.71l2.15 2.15c.2.2.51.2.71 0L17 18.71l2.15 2.15c.31.31.85.09.85-.35V10c0-4.42-3.58-8-8-8zM9.5 11.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm5 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
       <% } else if (card.type === 'UTILITY' || theme === 'cyan') { %>
         <!-- 青色辅助守护盾 -->
         <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm1 12h-2v-2H9v-2h2V8h2v2h2v2h-2v2z"/>
@@ -55,6 +97,12 @@
       <% } else if (card.type === 'DEMOLISHER' || theme === 'orange') { %>
         <!-- 橙色拆迁队长/攻城锤 -->
         <path d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/>
+      <% } else if (card.type === 'TANK' || theme === 'steel') { %>
+        <!-- 钢蓝重盾/叹息之墙 -->
+        <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
+      <% } else if (card.type === 'IDLE' || theme === 'slate') { %>
+        <!-- 摸鱼弯月/查无此人 -->
+        <path d="M12.34 2.02C6.59 1.82 2 6.42 2 12c0 5.52 4.48 10 10 10 3.71 0 6.93-2.02 8.66-5.02-7.51-.25-12.09-8.43-8.32-14.96z"/>
       <% } else { %>
         <!-- 灰色平静/波澜不惊 -->
         <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-2h10v2z"/>

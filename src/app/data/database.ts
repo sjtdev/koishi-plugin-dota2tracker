@@ -48,6 +48,8 @@ export interface MatchExtensionData {
     mvpScore: number;
     titles: string[];
     utilityScore: number;
+    // 承受伤害（可选以兼容历史扩展记录）
+    damageReceived?: number;
 
     // 3. 极简状态位 (方便快速筛选，不用解析整个 match 对象)
     laneResult: "stomp" | "stomped" | "tie" | "advantage" | "disadvantage" | "jungle";

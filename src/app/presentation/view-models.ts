@@ -28,10 +28,24 @@ export interface DailyReportViewModel {
   squad: PlayerRowModel[];
 }
 
+export type SpotlightCardType =
+  | "MVP"
+  | "LVP"
+  | "RICH"
+  | "NUKER"
+  | "BREAKER"
+  | "GHOST"
+  | "UTILITY"
+  | "DEMOLISHER"
+  | "HEALER"
+  | "TANK"
+  | "IDLE"
+  | "DEFAULT";
+
 export interface SpotlightCardModel {
-  type: "MVP" | "LVP" | "UTILITY" | "HEALER" | "DEMOLISHER" | "DEFAULT" | string;
-  title: string; // "全 场 最 佳" / "头 号 战 犯" / "无 私 奉 献" / "救 死 扶 伤" / "拆 迁 队 长" / "平 平 无 奇"
-  themeColor: "gold" | "red" | "cyan" | "green" | "orange" | "gray" | string;
+  type: SpotlightCardType | string;
+  title: string; // "全 场 最 佳" / "头 号 战 犯" / ... / "平 平 无 奇"
+  themeColor: "gold" | "red" | "amber" | "magenta" | "crimson" | "violet" | "cyan" | "orange" | "green" | "steel" | "slate" | "gray" | string;
   player: {
     name: string;
     heroName: string;

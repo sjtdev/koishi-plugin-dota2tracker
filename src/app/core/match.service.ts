@@ -470,6 +470,7 @@ export class MatchService extends Service {
         mvpScore: player.mvpScore,
         titles: player.titles,
         utilityScore: player.utilityScore,
+        damageReceived: player.damageReceived,
         laneResult: player.laneResult,
         partyId: player.partyId,
       });
