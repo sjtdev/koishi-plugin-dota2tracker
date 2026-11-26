@@ -1,6 +1,6 @@
 /**
  * 📦 自动化发布脚本 (Release Script)
- * * 该脚本用于自动化发布流程：更新版本 -> 生成 Changelog -> 提交 -> 打 Tag -> 推送。
+ * * 该脚本用于自动化发布流程：更新版本 -> 生成 Changelog（正式版自动合并同基版本预发布条目） -> 提交 -> 打 Tag -> 推送。
  * * 🛠 用法:
  * yarn release [版本参数] [脚本参数]
  * * 📋 参数说明:
@@ -23,7 +23,9 @@
  */
 
 const { execSync } = require("child_process");
+const fs = require("fs");
 const path = require("path");
+const { mergeAndSortChangelog } = require("./sort-changelog");
 
 // --- 脚本设置 ---
 // Koishi 根目录的 execOptions
@@ -32,6 +34,8 @@ const rootExecOptions = { stdio: "inherit" };
 // --- 变量定义 ---
 const PLUGIN_DIR = path.resolve(__dirname, "..");
 const PLUGIN_NAME = path.basename(PLUGIN_DIR);
+const PACKAGE_JSON_PATH = path.join(PLUGIN_DIR, "package.json");
+const CHANGELOG_PATH = path.join(PLUGIN_DIR, "changelog.md");
 const BRANCH = "master";
 
 // 为所有 Git 命令定义一个新的 execOptions，并指定工作目录
@@ -39,6 +43,11 @@ const gitExecOptions = {
   stdio: "inherit",
   cwd: PLUGIN_DIR, // <--- 指定 Git 命令在这里执行
 };
+
+// 读取插件 package.json 中的当前版本号（避免 require 缓存）
+function readPluginVersion() {
+  return JSON.parse(fs.readFileSync(PACKAGE_JSON_PATH, "utf8")).version;
+}
 
 // --- 参数解析 ---
 const args = process.argv.slice(2);
@@ -59,16 +68,22 @@ if (bumpArgs.length === 0) {
 
 // --- 自动化流程开始 ---
 try {
+  const prevVersion = readPluginVersion();
+
   console.log("✅ 步骤 1/6: 使用 Koishi bump 命令更新版本...");
   // 这个命令需要在根目录运行
   execSync(`yarn bump ${PLUGIN_NAME} ${bumpArgs.join(" ")}`, rootExecOptions);
 
-  const newVersion = require(path.join(PLUGIN_DIR, "package.json")).version;
+  const newVersion = readPluginVersion();
   console.log(`   - 新版本号为: ${newVersion}`);
 
-  console.log("✅ 步骤 2/6: 生成 Changelog...");
-  // 这个命令也需要在根目录运行
-  execSync("yarn changelog", rootExecOptions);
+  console.log("✅ 步骤 2/6: 生成并整理 Changelog...");
+  // 先使用 standard-version 生成当前版本增量日志，再统一合并预发布区块与排序
+  execSync("yarn changelog:generate", rootExecOptions);
+  if (prevVersion.includes("-") && !newVersion.includes("-")) {
+    console.log(`   - 检测到预发布版本转正 (${prevVersion} -> ${newVersion})，正在归并同版本预发布条目...`);
+  }
+  mergeAndSortChangelog({ changelogPath: CHANGELOG_PATH, targetVersion: newVersion });
 
   console.log("✅ 步骤 3/6: 提交版本变更...");
   // 因为 cwd 已经设置，所以路径可以直接写文件名
