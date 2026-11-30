@@ -1,16 +1,16 @@
 # 更新日志
 
-### [2.7.1-beta.2](https://github.com/sjtdev/koishi-plugin-dota2tracker/compare/v2.7.1-beta.1...v2.7.1-beta.2) (2026-09-09)
+### [2.7.1](https://github.com/sjtdev/koishi-plugin-dota2tracker/compare/v2.7.0...v2.7.1) (2026-11-30)
+
+### ✨ 新增功能
+
+* **command:** 现在玩家相关指令可以支持`@张三`作为参数调用了，比如`查询最近比赛 @张三`（仍需被@群友已在群组中绑定） ([81a42b4](https://github.com/sjtdev/koishi-plugin-dota2tracker/commit/81a42b4536c0c12097239d729841942273676d15))
+* **daily:** 完善高光卡片判定规则、阈值与样式展示 ([50eed84](https://github.com/sjtdev/koishi-plugin-dota2tracker/commit/50eed84f9ad8824193c0a7b712ebaf7c557e769b))
+* **daily:** 重做高光卡片样式，现在将展示所有满足条件的卡片（计划添加更多） ([ce9c8a6](https://github.com/sjtdev/koishi-plugin-dota2tracker/commit/ce9c8a6d327309b35a7db8aa7ae7c80fb25b8124))
 
 ### 🎨 样式
 
 * **daily:** 调整固定新卡片kda列宽度，防止影响其他列宽 ([c1eda49](https://github.com/sjtdev/koishi-plugin-dota2tracker/commit/c1eda49d2419ed411847521873978335aa444515))
-
-### [2.7.1-beta.1](https://github.com/sjtdev/koishi-plugin-dota2tracker/compare/v2.7.0...v2.7.1-beta.1) (2026-09-08)
-
-### ✨ 新增功能
-
-* **daily:** 重做高光卡片样式，现在将展示所有满足条件的卡片（计划添加更多） ([ce9c8a6](https://github.com/sjtdev/koishi-plugin-dota2tracker/commit/ce9c8a6d327309b35a7db8aa7ae7c80fb25b8124))
 
 ### 📝 文档
 
