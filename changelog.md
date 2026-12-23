@@ -1,5 +1,20 @@
 # 更新日志
 
+## [2.8.0](https://github.com/sjtdev/koishi-plugin-dota2tracker/compare/v2.7.1...v2.8.0) (2026-12-23)
+
+### ✨ 新增功能
+
+* **proxy:** 新增不同数据源可以分别配置是否启用代理的功能 ([870aa5f](https://github.com/sjtdev/koishi-plugin-dota2tracker/commit/870aa5f239943c58a86444bed2e8ff617e563f67))
+* **steam:** 新增使用 Steam Web API 补充发现比赛的功能（需配置`STEAM_API_KEY`） ([ed829f2](https://github.com/sjtdev/koishi-plugin-dota2tracker/commit/ed829f213ac0fa27541eeb1e4ecb7679ba73ed38))
+
+### 🚀 功能优化
+
+* **locale:** 补充`7.42`新装备的简称，便于`查询物品`指令搜索物品 ([d6831e5](https://github.com/sjtdev/koishi-plugin-dota2tracker/commit/d6831e5a41e414c255307af35f23c957e4efab9d))
+
+### 🐛 Bug 修复
+
+* **event:** 隔离活动模式对局并修复单边缺人导致的 reduce 报错 ([6ac1813](https://github.com/sjtdev/koishi-plugin-dota2tracker/commit/6ac1813edbe4b7ce1156a1b66abfce778bb5bbb9))
+
 ### [2.7.1](https://github.com/sjtdev/koishi-plugin-dota2tracker/compare/v2.7.0...v2.7.1) (2026-11-30)
 
 ### ✨ 新增功能
