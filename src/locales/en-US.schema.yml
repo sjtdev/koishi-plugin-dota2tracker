@@ -6,6 +6,13 @@ _config:
     proxyAddress: |-
        Proxy address. Leave blank if not using a proxy.  
        ※Cannot use the global proxy address configured by the `proxy-agent` plugin. This option must be set if you want to use a proxy.
+    proxyTargets:
+      $desc: "Select which data sources should use the proxy address above (uncheck to connect directly, e.g. to avoid Stratz shared-IP limits):"
+      $inner:
+        - Stratz API (api.stratz.com)
+        - OpenDota API (api.opendota.com)
+        - Valve Datafeed (www.dota2.com/datafeed)
+        - Steam Web API (api.steampowered.com)
     suppressStratzNetworkErrors: |- 
        **Please use the `suppressApiNetworkErrors` option below, which applies to both Stratz and OpenDota.  
        This option is still effective. If either this or `suppressApiNetworkErrors` is enabled, Stratz/OpenDota logs will be downgraded to debug output.  

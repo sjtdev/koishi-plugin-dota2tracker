@@ -3,7 +3,7 @@ import { Context, Service } from "koishi";
 import { HttpsProxyAgent } from "https-proxy-agent";
 import { processFetchError } from "../common/error";
 import { MiniQueue } from "../common/miniqueue";
-import { Config } from "../../config";
+import { Config, ProxyTarget } from "../../config";
 
 export class ValveAPI extends Service<Config> {
   private readonly baseURL: string = "https://www.dota2.com/datafeed";
@@ -35,8 +35,10 @@ export class ValveAPI extends Service<Config> {
         params: {},
       };
 
-      // 实现代理逻辑 (修复 Bug)
-      if (this.config.proxyAddress) {
+      // 仅当 proxyTargets 包含 valve（或旧配置未指定该字段）时应用代理
+      const target: ProxyTarget = "valve";
+      const useProxy = Boolean(this.config.proxyAddress) && (this.config.proxyTargets == null || this.config.proxyTargets.includes(target));
+      if (useProxy) {
         config.httpsAgent = new HttpsProxyAgent(this.config.proxyAddress);
         config.httpAgent = new HttpsProxyAgent(this.config.proxyAddress);
       }

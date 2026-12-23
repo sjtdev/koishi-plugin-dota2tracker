@@ -55,8 +55,9 @@ export class OpenDotaAPI extends Service<Config> {
         httpsAgent: undefined,
       };
 
-      // 优先处理代理
-      if (this.config.proxyAddress) {
+      // 仅当 proxyTargets 包含 opendota（或旧配置未指定该字段）时应用代理
+      const useProxy = Boolean(this.config.proxyAddress) && (this.config.proxyTargets == null || this.config.proxyTargets.includes("opendota"));
+      if (useProxy) {
         config.httpsAgent = new HttpsProxyAgent(this.config.proxyAddress);
         config.httpAgent = new HttpsProxyAgent(this.config.proxyAddress);
       }

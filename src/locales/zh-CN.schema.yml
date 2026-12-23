@@ -6,6 +6,13 @@ _config:
     proxyAddress: |-
       代理地址，不使用代理请留空。  
       ※无法使用`proxy-agent`插件配置的全局代理地址，欲使用代理必须设置此项。
+    proxyTargets:
+      $desc: 选择上述代理地址应用的数据源（取消勾选对应项可让其直连，例如避开 Stratz 共享出口 IP 风控）：
+      $inner:
+        - Stratz API（api.stratz.com）
+        - OpenDota API（api.opendota.com）
+        - Valve 数据接口（www.dota2.com/datafeed）
+        - Steam Web API（api.steampowered.com）
     suppressStratzNetworkErrors: |-
       **请使用下方通用于 stratz 与 opendota 的配置项`suppressApiNetworkErrors`。  
       此配置项仍然生效，当与`suppressApiNetworkErrors`任一启用时将会使 stratz/opendota 日志降级到debug输出。  

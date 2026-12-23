@@ -3,11 +3,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { LanguageTags } from "./app/common/i18n";
 
+// 代理可作用的数据源标识
+export type ProxyTarget = "stratz" | "opendota" | "valve" | "steam";
+
 // 配置项
 export interface Config {
   STRATZ_API_TOKEN: string;
   dataParsingTimeoutMinutes: number;
   proxyAddress: string;
+  proxyTargets: ProxyTarget[];
   suppressApiNetworkErrors: boolean;
   enableOpenDotaFallback: boolean;
   OPENDOTA_API_KEY: string;
@@ -48,6 +52,9 @@ export const Config: Schema = Schema.intersect([
       STRATZ_API_TOKEN: Schema.string().required().role("secret"),
       dataParsingTimeoutMinutes: Schema.number().default(60).min(0).max(1440),
       proxyAddress: Schema.string(),
+      proxyTargets: Schema.array(Schema.union([Schema.const("stratz"), Schema.const("opendota"), Schema.const("valve"), Schema.const("steam")]))
+        .role("checkbox")
+        .default(["stratz", "opendota", "valve", "steam"]),
       suppressApiNetworkErrors: Schema.boolean().default(false),
       enableOpenDotaFallback: Schema.boolean().default(false),
     }).i18n(getI18n("base")),
