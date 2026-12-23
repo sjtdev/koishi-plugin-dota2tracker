@@ -170,7 +170,7 @@ type StrictPlayerInfo = DeepRequiredAndOmit<MatchInfoQuery["match"]["players"][n
 type PlayerWithPosition = OpenDotaMatch["players"][number] & {
   calculatedPosition: number;
 };
-function convertLeaverStatus(openDotaStatus: number): LeaverStatusEnum {
+export function convertLeaverStatus(openDotaStatus: number): LeaverStatusEnum {
   switch (openDotaStatus) {
     case 0:
       return LeaverStatusEnum.None;
@@ -225,7 +225,7 @@ function convertPosition(openDotaPosition: number): MatchPlayerPositionType {
   }
 }
 
-function convertLobbyType(openDotaLobbyType: number, dotaconstants: typeof ConstantsType): LobbyTypeEnum {
+export function convertLobbyType(openDotaLobbyType: number, dotaconstants: typeof ConstantsType): LobbyTypeEnum {
   const map = {
     lobby_type_normal: LobbyTypeEnum.Unranked,
     lobby_type_practice: LobbyTypeEnum.Practice,
@@ -242,10 +242,10 @@ function convertLobbyType(openDotaLobbyType: number, dotaconstants: typeof Const
     lobby_type_new_player: LobbyTypeEnum.CoopVsBots,
     lobby_type_featured: LobbyTypeEnum.Event,
   };
-  return map[dotaconstants.lobby_type[openDotaLobbyType].name] || LobbyTypeEnum.Event;
+  return map[dotaconstants.lobby_type[openDotaLobbyType]?.name] || LobbyTypeEnum.Event;
 }
 
-function convertGameMode(openDotaGameModeId: number, dotaconstants: typeof ConstantsType): GameModeEnumType {
+export function convertGameMode(openDotaGameModeId: number, dotaconstants: typeof ConstantsType): GameModeEnumType {
   const gameModeName = dotaconstants.game_mode[openDotaGameModeId]?.name;
 
   switch (gameModeName) {

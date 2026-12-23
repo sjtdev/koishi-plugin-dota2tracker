@@ -27,13 +27,15 @@ export class GraphQLQueryError extends Error {
 export class FetchMatchDataFailError extends Error {
   public readonly stratzError?: unknown;
   public readonly opendotaError?: unknown;
+  public readonly valveError?: unknown;
 
-  constructor(message: string, options?: { stratzError?: unknown; opendotaError?: unknown }) {
-    // 我们可以将第一个错误（通常是 stratzError）作为 cause 传递
-    super(message, { cause: options?.stratzError || options?.opendotaError });
+  constructor(message: string, options?: { stratzError?: unknown; opendotaError?: unknown; valveError?: unknown }) {
+    // 将第一个非空错误作为 cause 传递
+    super(message, { cause: options?.stratzError || options?.opendotaError || options?.valveError });
     this.name = "FetchMatchDataFailError";
     this.stratzError = options?.stratzError;
     this.opendotaError = options?.opendotaError;
+    this.valveError = options?.valveError;
   }
 }
 
@@ -100,11 +102,12 @@ export function processFetchError(error: any, serviceName: string, queryName: st
 export function handleError(error: unknown, logger: Logger, i18n: I18NService, config: Config) {
   // 1. 捕获“所有数据源均失败”的复合错误
   if (error instanceof FetchMatchDataFailError) {
-    if (error.stratzError && error.opendotaError) {
-      // 只有当 *两个* 源都失败时，才打印“all sources failed”
+    if (error.stratzError && error.opendotaError && error.valveError) {
+      logger.error("Failed to fetch match data from all available sources. See details below:");
+    } else if (error.stratzError && error.opendotaError && !error.valveError) {
+      // 只有当两个主备源均失败时，才打印“all sources failed”
       logger.error("Failed to fetch match data from all available sources. See details below:");
     } else {
-      // 否则，只打印一个更通用的“备用源失败”消息
       logger.error("A data source failed during the match fetch process. See details below:");
     }
     if (error.stratzError) {
@@ -114,14 +117,19 @@ export function handleError(error: unknown, logger: Logger, i18n: I18NService, c
     }
     if (error.opendotaError) {
       logger.error("--- OpenDota API Error ---");
-      // 递归调用 handleError
       handleError(error.opendotaError, logger, i18n, config);
+    }
+    if (error.valveError) {
+      logger.error("--- Steam Web API Error ---");
+      handleError(error.valveError, logger, i18n, config);
     }
   }
 
   // 2. 捕获 Forbidden 错误
   else if (error instanceof ForbiddenError) {
-    let output = i18n.gt(`dota2tracker.logger.${error.message.includes("Stratz") ? "stratz" : "opendota"}_token_banned`) + "\n";
+    const isStratz = error.message.includes("Stratz");
+    const isSteam = error.message.includes("SteamAPI") || error.message.includes("valve-api");
+    let output = (isSteam ? i18n.gt("dota2tracker.logger.steam_api_forbidden") : i18n.gt(`dota2tracker.logger.${isStratz ? "stratz" : "opendota"}_token_banned`)) + "\n";
     // 我们可以从 cause 中提取更详细的 axios 错误信息
     if (axios.isAxiosError(error.cause)) {
       output += `Details: ${error.cause.message}. Response: ${JSON.stringify(error.cause.response?.data)}\n`;

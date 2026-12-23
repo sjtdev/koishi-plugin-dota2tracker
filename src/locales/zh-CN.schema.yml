@@ -21,6 +21,12 @@ _config:
       开启后将 stratz/opendota 网络错误日志使用debug级别输出。  
       (如超时、网络不通等，但403 Forbidden除外)  
       koishi默认不显示debug级日志，若需要开启debug日志显示，请见 [📖 配置项#suppressapinetworkerrors](http://sjtdev.github.io/koishi-plugin-dota2tracker/configs.html#suppressapinetworkerrors-boolean)
+    enableSteamApiSource: |-
+      启用 Steam Web API 作为侧载对局发现与未解析基础战报兜底数据源。  
+      开启后仍保持 Stratz 每分钟主轮询与段位变动检测，同时通过 Steam 官方接口补充发现新对局并提供基础战报兜底。
+    STEAM_API_KEY: |-
+      Steam Web API Key，可在 https://steamcommunity.com/dev/apikey 申请。  
+      仅在开启 `enableSteamApiSource` 时生效。
     enableOpenDotaFallback: 启用 OpenDota 作为战报追踪与查询比赛功能的备用数据源。
     OPENDOTA_API_KEY: |-
       OpenDota 的订阅付费APIKEY，  

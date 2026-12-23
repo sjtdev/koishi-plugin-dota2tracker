@@ -57,12 +57,28 @@ export class MatchService extends Service {
     } else if (stratzError) {
       // 2d. Stratz API 失败
       if (!allowFallback) {
-        // ...且 Fallback 不允许 -> 这是致命错误，抛出
+        if (!waitForParse) {
+          const steamResult = await this.tryGetSteamBaseMatchData(matchId);
+          if (steamResult.data) {
+            handleError(stratzError, this.logger, this.ctx.dota2tracker.i18n, this.ctx.config);
+            return { status: "READY", matchData: steamResult.data };
+          }
+          if (steamResult.error) {
+            throw new FetchMatchDataFailError("Failed to fetch match data from available sources", { stratzError, valveError: steamResult.error });
+          }
+        }
+        // ...且 Fallback 不允许（或无可用 Steam 底座数据） -> 这是致命错误，抛出
         throw stratzError;
       }
     } else {
       // 2e. Stratz 成功返回，但数据为 null/undefined (即 NOT_FOUND)
       if (!allowFallback) {
+        if (!waitForParse) {
+          const steamResult = await this.tryGetSteamBaseMatchData(matchId);
+          if (steamResult.data) {
+            return { status: "READY", matchData: steamResult.data };
+          }
+        }
         return { status: "NOT_FOUND" };
       }
       // ...否则（allowFallback: true），继续执行到步骤 3
@@ -91,20 +107,36 @@ export class MatchService extends Service {
       return { status: "READY", matchData: opendotaData };
     }
 
-    // --- 5. 最终失败处理 ---
-    // (执行到这里，意味着 Stratz 和 OpenDota 都没能提供 READY 数据)
+    // --- 5. 最终兜底：无需等待解析时，尝试使用已缓存 seq_num 的 Steam 基础战报 ---
+    let steamError: unknown;
+    if (!waitForParse) {
+      const steamResult = await this.tryGetSteamBaseMatchData(matchId);
+      steamError = steamResult.error;
+      if (steamResult.data) {
+        if (stratzError) {
+          handleError(stratzError, this.logger, this.ctx.dota2tracker.i18n, this.ctx.config);
+        }
+        if (opendotaError) {
+          handleError(opendotaError, this.logger, this.ctx.dota2tracker.i18n, this.ctx.config);
+        }
+        return { status: "READY", matchData: steamResult.data };
+      }
+    }
 
-    if (stratzError || opendotaError) {
-      // 5a. 如果在 *任何* 步骤中捕获到了 API 错误 -> 抛出复合错误
-      throw new FetchMatchDataFailError("Failed to fetch match data from all sources", { stratzError, opendotaError });
+    // --- 6. 最终失败处理 ---
+    // (执行到这里，意味着所有可用源都没能提供 READY 数据)
+
+    if (stratzError || opendotaError || steamError) {
+      // 6a. 如果在 *任何* 步骤中捕获到了 API 错误 -> 抛出复合错误
+      throw new FetchMatchDataFailError("Failed to fetch match data from all sources", { stratzError, opendotaError, valveError: steamError });
     }
 
     if (waitForParse) {
-      // 5b. 没有 API 错误，但两个源的数据都是“未解析”
+      // 6b. 没有 API 错误，但各源的数据都是“未解析”
       return { status: "PENDING", matchId };
     }
 
-    // 5c. 没有 API 错误，调用者也不关心解析，但两个源都返回了 "NOT_FOUND"
+    // 6c. 没有 API 错误，调用者也不关心解析，但所有源都返回了 "NOT_FOUND"
     return { status: "NOT_FOUND" };
   }
 
@@ -138,6 +170,34 @@ export class MatchService extends Service {
       const odMatchQuery = { match: this.ctx.dota2tracker.opendotaAdapter.transform(odMatch) };
       this.ctx.dota2tracker.cache.setMatchCache(matchId, odMatchQuery, this.pluginVersion);
       return odMatchQuery;
+    }
+  }
+
+  /**
+   * 尝试通过缓存的 match_seq_num 从 Steam Web API 拉取未解析基础战报
+   */
+  private async tryGetSteamBaseMatchData(matchId: number): Promise<{ data?: graphql.MatchInfoQuery; error?: unknown }> {
+    if (!this.ctx.dota2tracker.valveAPI.isSteamApiEnabled()) {
+      return {};
+    }
+    try {
+      const seqNum = await this.ctx.dota2tracker.cache.getMatchSeqNum(matchId);
+      if (!seqNum) return {};
+
+      const rawSteamMatch = await this.ctx.dota2tracker.valveAPI.queryMatchBySequenceNum(seqNum, matchId);
+      if (!rawSteamMatch) return {};
+
+      let playerNames: Map<number, string> | undefined;
+      try {
+        playerNames = await this.ctx.dota2tracker.valveAPI.queryPlayerSummaries((rawSteamMatch.players || []).map((p) => p.account_id));
+      } catch (summaryError) {
+        // 昵称补全失败不影响基础战报输出
+        this.logger.warn(`获取 Steam 玩家昵称失败 (matchId=${matchId}): ${summaryError}`);
+      }
+
+      return { data: { match: this.ctx.dota2tracker.steamAdapter.transform(rawSteamMatch, playerNames) } };
+    } catch (error) {
+      return { error };
     }
   }
 

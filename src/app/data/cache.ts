@@ -11,6 +11,7 @@ declare module "@koishijs/cache" {
     dt_itemlist_constants: { itemList: ItemList; gameVersion: string };
     dt_previous_query_results: { data: graphql.MatchInfoQuery; pluginVersion: string };
     dt_sended_match_id: undefined;
+    dt_match_seq_num: number;
     dt_weekly_metadata: WeeklyHeroMeta;
     dt_opendota_api_request_log: { count: number; request: string };
     dt_patch_notes: any;
@@ -84,6 +85,18 @@ export class CacheService extends Service<Config> {
 
   deleteMatchCache(matchId: string | number) {
     this.ctx.cache.delete("dt_previous_query_results", String(matchId));
+  }
+
+  /**
+   * 缓存 matchId -> match_seq_num 映射，用于后续通过 Steam GetMatchHistoryBySequenceNum 拉取基础战报
+   */
+  setMatchSeqNum(matchId: string | number, matchSeqNum: number) {
+    if (!matchId || !matchSeqNum) return;
+    this.ctx.cache.set("dt_match_seq_num", String(matchId), Number(matchSeqNum), DAYS_30);
+  }
+
+  async getMatchSeqNum(matchId: string | number): Promise<number | undefined> {
+    return this.ctx.cache.get("dt_match_seq_num", String(matchId));
   }
   /**
    * 获取所有近期已发送过的比赛ID。

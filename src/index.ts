@@ -32,6 +32,7 @@ import { registerQueryPlayerCommand } from "./app/commands/query-player.command.
 import { registerUserCommand } from "./app/commands/user.command.ts";
 import { OpenDotaAPI } from "./app/data/opendota.api.ts";
 import { OpenDotaAdapter } from "./app/core/opendota.adapter.ts";
+import { SteamAdapter } from "./app/core/steam.adapter.ts";
 import { DailyReportService } from "./app/core/daily-report.service.ts";
 
 export const name = "dota2tracker";
@@ -78,6 +79,7 @@ export async function apply(ctx: Context, config: Config) {
   ctx.dota2tracker.database = new DatabaseService(ctx);
   ctx.dota2tracker.file = new FileService(ctx);
   ctx.dota2tracker.valveAPI = new ValveAPI(ctx);
+  ctx.dota2tracker.steamAdapter = new SteamAdapter(ctx);
   ctx.dota2tracker.stratzAPI = new StratzAPI(ctx, currentDir);
   ctx.dota2tracker.staticData = new StaticDataService(ctx);
   if (config.enableOpenDotaFallback) {

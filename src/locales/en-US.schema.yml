@@ -21,6 +21,12 @@ _config:
        When enabled, Stratz/OpenDota network error logs will be output at the debug level.  
        (e.g., timeouts, network connection issues, but excludes 403 Forbidden)  
        Koishi does not display debug-level logs by default. To enable debug log display, please see [📖 Configs#suppressapinetworkerrors](https://sjtdev.github.io/koishi-plugin-dota2tracker/en-US/configs.html#suppressapinetworkerrors-boolean)
+    enableSteamApiSource: |-
+      Enable Steam Web API as a sidecar match discovery and unparsed base match fallback source.  
+      Stratz continues to run every minute for primary discovery and rank change detection, while Steam supplements new match discovery and base match fallback.
+    STEAM_API_KEY: |-
+      Your Steam Web API Key, available at https://steamcommunity.com/dev/apikey.  
+      Only used when `enableSteamApiSource` is enabled.
     enableOpenDotaFallback: Enable OpenDota as a fallback data source for match tracking and query-match features.
     OPENDOTA_API_KEY: |-
       Your paid subscription API key for OpenDota.  

@@ -14,6 +14,7 @@ import { DatabaseService } from "../data/database";
 import { DailyReportTask } from "../tasks/daily-report.task";
 import { OpenDotaAPI } from "../data/opendota.api";
 import { OpenDotaAdapter } from "./opendota.adapter";
+import { SteamAdapter } from "./steam.adapter";
 import { DailyReportService } from "./daily-report.service";
 import { FontService } from "../presentation/font.service";
 import { FileService } from "../data/file";
@@ -33,6 +34,7 @@ export interface DOTA2TrackerServices {
   hero: HeroService;
   item: ItemService;
   opendotaAdapter: OpenDotaAdapter;
+  steamAdapter: SteamAdapter;
   dailyReport: DailyReportService;
   // 任务层
   matchWatcher: MatchWatcherTask;

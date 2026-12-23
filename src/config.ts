@@ -13,6 +13,8 @@ export interface Config {
   proxyAddress: string;
   proxyTargets: ProxyTarget[];
   suppressApiNetworkErrors: boolean;
+  enableSteamApiSource: boolean;
+  STEAM_API_KEY: string;
   enableOpenDotaFallback: boolean;
   OPENDOTA_API_KEY: string;
   OpenDotaIPStack: string;
@@ -56,8 +58,16 @@ export const Config: Schema = Schema.intersect([
         .role("checkbox")
         .default(["stratz", "opendota", "valve", "steam"]),
       suppressApiNetworkErrors: Schema.boolean().default(false),
+      enableSteamApiSource: Schema.boolean().default(false),
       enableOpenDotaFallback: Schema.boolean().default(false),
     }).i18n(getI18n("base")),
+    Schema.union([
+      Schema.object({
+        enableSteamApiSource: Schema.const(true).required(),
+        STEAM_API_KEY: Schema.string().required().role("secret"),
+      }),
+      Schema.object({}),
+    ]).i18n(getI18n("base")),
     Schema.union([
       Schema.object({
         enableOpenDotaFallback: Schema.const(true).required(),

@@ -154,6 +154,17 @@ export class PlayerService extends Service {
   async getLastMatchId(steamId: number): Promise<{ id: number; isAnonymous?: boolean }> {
     let lastMatchId = 0;
     try {
+      if (this.ctx.dota2tracker.valveAPI.isSteamApiEnabled()) {
+        const history = await this.ctx.dota2tracker.valveAPI.queryMatchHistory(steamId, 1);
+        if (history.isAnonymous) return { id: 0, isAnonymous: true };
+        const latestMatch = history.matches[0];
+        if (latestMatch?.match_id) {
+          this.ctx.dota2tracker.cache.setMatchSeqNum(latestMatch.match_id, latestMatch.match_seq_num);
+          return { id: latestMatch.match_id };
+        }
+        return { id: 0 };
+      }
+
       const lastMatchQuery = await this.ctx.dota2tracker.stratzAPI.queryPlayersLastMatchRankInfo({
         steamAccountIds: [steamId],
       });
