@@ -10,6 +10,8 @@ query PlayersLastmatchRankinfo($steamAccountIds: [Long]!) {
     }
     matches(request: { take: 1 }) {
       id
+      gameMode
+      lobbyType
       parsedDateTime
       startDateTime
       players {

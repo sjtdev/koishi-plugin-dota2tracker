@@ -44,6 +44,8 @@ export class MatchWatcherTask extends Service<Config> {
           .map((match) => ({
             id: match.id,
             startDateTime: match.startDateTime,
+            gameMode: match.gameMode,
+            lobbyType: match.lobbyType,
             players: (match.players || []).map((p) => ({ steamAccount: { id: p.steamAccount.id } })),
           }));
       } catch (error) {

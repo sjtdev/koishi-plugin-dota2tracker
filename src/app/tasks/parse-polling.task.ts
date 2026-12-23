@@ -4,6 +4,7 @@ import { TemplateType } from "../common/types";
 import { DateTime } from "luxon";
 import { handleError } from "../common/error";
 import { MatchService } from "../core/match.service";
+import { isEventMatch } from "../core/steam.adapter";
 
 interface PendingMatchEntry {
   /** 比赛 ID */
@@ -122,6 +123,20 @@ export class ParsePollingTask extends Service<Config> {
       }
       // 战报已就绪
       if (result && result.status === "READY") {
+        // 兜底拦截穿透入队的活动模式比赛，避免自动追踪反复报错卡死队列
+        if (isEventMatch(result.matchData.match)) {
+          const commandSubscribers = pendingMatch.subscribers.filter((s) => s.source === "COMMAND");
+          const hasAutomatic = commandSubscribers.length < pendingMatch.subscribers.length;
+          if (hasAutomatic) {
+            this.logger.info(`比赛 ${pendingMatch.matchId} 为活动模式 (gameMode=${result.matchData.match.gameMode}, lobbyType=${result.matchData.match.lobbyType})，跳过自动常规战报推送。`);
+            this.ctx.dota2tracker.cache.markMatchAsSended(pendingMatch.matchId);
+          }
+          if (commandSubscribers.length === 0) {
+            this.pendingMatches.delete(pendingMatch.matchId);
+            return;
+          }
+          pendingMatch.subscribers = commandSubscribers;
+        }
         // 将订阅按语言进行分组，以便后续按语言生成战报图片
         const subscribersByLang = new Map<string, PendingMatchSubscriber[]>();
         for (const subscriber of pendingMatch.subscribers) {

@@ -438,6 +438,8 @@ export class MatchService extends Service {
       Min = "min",
     }
     function findMaxByProperty(primaryProperty, secondaryProperty = null, players = match.players, primaryMode: ComparisonMode = ComparisonMode.Max, secondaryMode: ComparisonMode = ComparisonMode.Max) {
+      // 防止单边缺人（如 PVE 4 人全在天辉）或空数组触发 reduce 异常
+      if (!players.length) return null;
       let maxPlayer = players.reduce((result, player) => {
         const primaryComparison = primaryMode === ComparisonMode.Max ? player[primaryProperty] > result[primaryProperty] : player[primaryProperty] < result[primaryProperty];
         const secondaryComparison = secondaryMode === ComparisonMode.Max ? player[secondaryProperty] > result[secondaryProperty] : player[secondaryProperty] < result[secondaryProperty];
@@ -464,7 +466,7 @@ export class MatchService extends Service {
     )?.titles.push("dota2tracker.template.titles.Soul");
     findMaxByProperty("networth")?.titles.push("dota2tracker.template.titles.Rich");
     findMaxByProperty("experiencePerMinute")?.titles.push("dota2tracker.template.titles.Wise");
-    if (matchParsed) {
+    if (matchParsed && match.players.length > 0) {
       (
         match.players.reduce((max, player) =>
           player.stats.heroDamageReport.dealtTotal.stunDuration + player.stats.heroDamageReport.dealtTotal.disableDuration / 2 + player.stats.heroDamageReport.dealtTotal.slowDuration / 4 >
@@ -489,28 +491,30 @@ export class MatchService extends Service {
     findMaxByProperty("assists", "heroDamage")?.titles.push("dota2tracker.template.titles.Assister");
     findMaxByProperty("towerDamage", "heroDamage")?.titles.push("dota2tracker.template.titles.Demolisher");
     findMaxByProperty("heroHealing")?.titles.push("dota2tracker.template.titles.Healer");
-    (
-      match.players.reduce((lowest: PlayerInfoExInMatch, player: PlayerInfoExInMatch) => {
-        const currentContribution = (player.kills + player.assists) / match[player.team].killsCount;
-        const lowestContribution = (lowest.kills + lowest.assists) / match[lowest.team].killsCount;
+    if (match.players.length > 0) {
+      (
+        match.players.reduce((lowest: PlayerInfoExInMatch, player: PlayerInfoExInMatch) => {
+          const currentContribution = (player.kills + player.assists) / match[player.team].killsCount;
+          const lowestContribution = (lowest.kills + lowest.assists) / match[lowest.team].killsCount;
 
-        if (currentContribution < lowestContribution) {
-          return player; // 当前玩家的贡献比最低的还低
-        } else if (currentContribution === lowestContribution) {
-          // 贡献相同，比较总击杀加助攻
-          const currentPlayerScore = player.kills + player.assists;
-          const lowestPlayerScore = lowest.kills + lowest.assists;
+          if (currentContribution < lowestContribution) {
+            return player; // 当前玩家的贡献比最低的还低
+          } else if (currentContribution === lowestContribution) {
+            // 贡献相同，比较总击杀加助攻
+            const currentPlayerScore = player.kills + player.assists;
+            const lowestPlayerScore = lowest.kills + lowest.assists;
 
-          if (currentPlayerScore < lowestPlayerScore) {
-            return player; // 当前玩家的总分比最低的还低
-          } else if (currentPlayerScore === lowestPlayerScore) {
-            // 总分也相同，比较英雄伤害
-            return player.heroDamage < lowest.heroDamage ? player : lowest;
+            if (currentPlayerScore < lowestPlayerScore) {
+              return player; // 当前玩家的总分比最低的还低
+            } else if (currentPlayerScore === lowestPlayerScore) {
+              // 总分也相同，比较英雄伤害
+              return player.heroDamage < lowest.heroDamage ? player : lowest;
+            }
           }
-        }
-        return lowest; // 保持当前最低的玩家
-      }) as PlayerInfoExInMatch
-    ).titles.push("dota2tracker.template.titles.Idle");
+          return lowest; // 保持当前最低的玩家
+        }) as PlayerInfoExInMatch
+      ).titles.push("dota2tracker.template.titles.Idle");
+    }
 
     match.durationTime = sec2time(match.durationSeconds);
 

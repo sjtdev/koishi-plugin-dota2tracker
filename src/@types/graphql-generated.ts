@@ -1997,7 +1997,7 @@ export type PlayersLastmatchRankinfoQueryVariables = Exact<{
 }>;
 
 
-export type PlayersLastmatchRankinfoQuery = { __typename?: 'DotaQuery', players?: Array<{ __typename?: 'PlayerType', steamAccount?: { __typename?: 'SteamAccountType', id?: any | null, name?: string | null, avatar?: string | null, seasonRank?: any | null, seasonLeaderboardRank?: any | null, isAnonymous: boolean } | null, matches?: Array<{ __typename?: 'MatchType', id?: any | null, parsedDateTime?: any | null, startDateTime?: any | null, players?: Array<{ __typename?: 'MatchPlayerType', steamAccount?: { __typename?: 'SteamAccountType', id?: any | null } | null } | null> | null } | null> | null } | null> | null };
+export type PlayersLastmatchRankinfoQuery = { __typename?: 'DotaQuery', players?: Array<{ __typename?: 'PlayerType', steamAccount?: { __typename?: 'SteamAccountType', id?: any | null, name?: string | null, avatar?: string | null, seasonRank?: any | null, seasonLeaderboardRank?: any | null, isAnonymous: boolean } | null, matches?: Array<{ __typename?: 'MatchType', id?: any | null, gameMode?: GameModeEnumType | null, lobbyType?: LobbyTypeEnum | null, parsedDateTime?: any | null, startDateTime?: any | null, players?: Array<{ __typename?: 'MatchPlayerType', steamAccount?: { __typename?: 'SteamAccountType', id?: any | null } | null } | null> | null } | null> | null } | null> | null };
 
 export type PlayersMatchesForDailyQueryVariables = Exact<{
   steamAccountIds: Array<InputMaybe<Scalars['Long']['input']>> | InputMaybe<Scalars['Long']['input']>;
@@ -2005,7 +2005,7 @@ export type PlayersMatchesForDailyQueryVariables = Exact<{
 }>;
 
 
-export type PlayersMatchesForDailyQuery = { __typename?: 'DotaQuery', players?: Array<{ __typename?: 'PlayerType', steamAccount?: { __typename?: 'SteamAccountType', id?: any | null, name?: string | null, avatar?: string | null } | null, matches?: Array<{ __typename?: 'MatchType', id?: any | null, didRadiantWin?: boolean | null, parsedDateTime?: any | null, startDateTime?: any | null, durationSeconds?: number | null, players?: Array<{ __typename?: 'MatchPlayerType', heroId?: any | null, kills?: any | null, deaths?: any | null, assists?: any | null, imp?: any | null, isRadiant?: boolean | null, heroDamage?: number | null, towerDamage?: number | null, networth?: number | null, steamAccount?: { __typename?: 'SteamAccountType', id?: any | null } | null } | null> | null } | null> | null } | null> | null };
+export type PlayersMatchesForDailyQuery = { __typename?: 'DotaQuery', players?: Array<{ __typename?: 'PlayerType', steamAccount?: { __typename?: 'SteamAccountType', id?: any | null, name?: string | null, avatar?: string | null } | null, matches?: Array<{ __typename?: 'MatchType', id?: any | null, didRadiantWin?: boolean | null, gameMode?: GameModeEnumType | null, lobbyType?: LobbyTypeEnum | null, parsedDateTime?: any | null, startDateTime?: any | null, durationSeconds?: number | null, players?: Array<{ __typename?: 'MatchPlayerType', heroId?: any | null, kills?: any | null, deaths?: any | null, assists?: any | null, imp?: any | null, isRadiant?: boolean | null, heroDamage?: number | null, towerDamage?: number | null, heroHealing?: number | null, networth?: number | null, steamAccount?: { __typename?: 'SteamAccountType', id?: any | null } | null } | null> | null } | null> | null } | null> | null };
 
 export type PlayersMatchesForDaily_LegacyQueryVariables = Exact<{
   steamAccountIds: Array<InputMaybe<Scalars['Long']['input']>> | InputMaybe<Scalars['Long']['input']>;

@@ -5,6 +5,7 @@ import { MatchExtensionData, dt_match_extension_biz, dt_subscribed_players } fro
 import { DailyReportViewModel, PlayerRowModel, SpotlightCardModel, SpotlightCardType } from "../presentation/view-models";
 import { ImageType, ImageFormat } from "../common/types";
 import * as graphql from "../../@types/graphql-generated";
+import { isEventMatch } from "./steam.adapter";
 
 type ActiveSpotlightType = Exclude<SpotlightCardType, "DEFAULT">;
 
@@ -204,7 +205,13 @@ export class DailyReportService extends Service {
       const { t, locale, getHeroName } = await getTranslator(platform, channelId);
 
       const squadSteamIds = squadUsers.map((u) => u.steamId);
-      const squadPlayerData = data.players.filter((p) => squadSteamIds.includes(p.steamAccount.id));
+      // 过滤掉活动模式（如迷乱奇境等 PVE 对局），避免污染常规 PVP 日报统计与高光阈值
+      const squadPlayerData = data.players
+        .filter((p) => squadSteamIds.includes(p.steamAccount.id))
+        .map((p) => ({
+          ...p,
+          matches: (p.matches || []).filter((m) => !isEventMatch(m)),
+        }));
 
       if (squadPlayerData.length === 0) continue;
 
